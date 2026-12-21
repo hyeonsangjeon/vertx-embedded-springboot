@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Vert.x / Event loop lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="lab.css">
+  <script defer src="lab.js"></script>
+</head>
+<body>
+  <header>
+    <!-- Lucide Activity and Play icons. See lucide-license.txt. -->
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>
+    </svg>
+    <strong>Vert.x <span>/</span> Event loop lab</strong>
+    <span class="spring">Spring Boot</span>
+    <span id="connection" role="status">Connecting</span>
+  </header>
+  <main>
+    <h1>12 requests, one event loop</h1>
+    <p>Four books, three inventory providers.</p>
+    <form>
+      <fieldset>
+        <legend>Concurrency</legend>
+        <div class="limits">
+          <label><input type="radio" name="concurrency" value="2"><span>2</span></label>
+          <label><input type="radio" name="concurrency" value="3"><span>3</span></label>
+          <label><input type="radio" name="concurrency" value="6"><span>6</span></label>
+          <label><input type="radio" name="concurrency" value="12" checked><span>12</span></label>
+        </div>
+      </fieldset>
+      <label class="failure">Fail Busan<input type="checkbox" role="switch" name="fail" value="busan"></label>
+      <button type="submit">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        <span>Run comparison</span>
+      </button>
+    </form>
+    <p id="error" role="alert" hidden></p>
+    <noscript>Enable JavaScript to run a comparison.</noscript>
+    <div class="charts">
+      <section id="sequential"><h2>Sequential <output></output></h2></section>
+      <section id="concurrent"><h2>Concurrent <output></output></h2></section>
+    </div>
+    <dl aria-label="Concurrent run results">
+      <div><dt>Time saved</dt><dd id="saved"></dd></div>
+      <div><dt>Peak in flight</dt><dd id="peak"></dd></div>
+      <div title="Same-loop replies during the concurrent run"><dt>Probe replies</dt><dd id="replies"></dd></div>
+      <div title="Failed calls during the concurrent run"><dt>Provider errors</dt><dd id="errors"></dd></div>
+    </dl>
+  </main>
+  <footer>
+    <span id="thread"></span>
+    <span>Local HTTP &middot; simulated delays</span>
+  </footer>
+</body>
+</html>
