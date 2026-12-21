@@ -2,14 +2,14 @@
 
 [![CI](https://github.com/hyeonsangjeon/vertx-embedded-springboot/actions/workflows/ci.yml/badge.svg)](https://github.com/hyeonsangjeon/vertx-embedded-springboot/actions/workflows/ci.yml)
 ![Java 17](https://img.shields.io/badge/Java-17-007396?logo=openjdk&logoColor=white)
-![Vert.x 5.1.6](https://img.shields.io/badge/Vert.x-5.1.6-782A90?logo=eclipse-vert.x&logoColor=white)
-![Spring Boot 4.1.0](https://img.shields.io/badge/Spring%20Boot-4.1.0-6DB33F?logo=springboot&logoColor=white)
+![Vert.x 5.2.2](https://img.shields.io/badge/Vert.x-5.2.2-782A90?logo=eclipse-vert.x&logoColor=white)
+![Spring Boot 4.1.2](https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F?logo=springboot&logoColor=white)
 ![Maven](https://img.shields.io/badge/build-Maven-C71A36?logo=apachemaven&logoColor=white)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-This self-contained, interactive reference lab shows where different kinds of work should run when Spring Boot manages the application and embedded Vert.x provides the asynchronous boundary.
+**Can one event loop answer another request while it waits for 12 inventory checks?** Run the same HTTP calls twice, first one at a time and then with up to 12 in flight. Watch the requests overlap and see which thread answers the probes.
 
-It covers two service workloads without requiring an external database, broker, collector, search engine, or downstream service:
+Spring Boot starts the application. Embedded Vert.x handles HTTP and sends blocking work to workers. Everything runs locally, including the inventory providers and H2 database.
 
 | Workload | Vert.x pattern |
 |---|---|
@@ -18,23 +18,34 @@ It covers two service workloads without requiring an external database, broker, 
 
 ![Animated Vert.x event loop and worker flow](docs/event-loop-hero.gif)
 
-The sample uses a deliberately small book catalog, but the same boundaries apply to inventory aggregation, dataset ingestion, model refresh, report generation, media conversion, and bulk synchronization. It is a reference lab, not a production library, starter template, or throughput benchmark.
+## Watch 12 Requests on One Event Loop
 
-## Run the Whole Lab
-
-Requirements: Java 17 or newer, `curl`, and Bash (macOS, Linux, WSL, or Git Bash).
+You'll need JDK 17 or newer, `curl`, and Bash (macOS, Linux, WSL, or Git Bash).
 
 ```bash
 git clone https://github.com/hyeonsangjeon/vertx-embedded-springboot.git
 cd vertx-embedded-springboot
+./scripts/quickstart.sh --lab
+```
+
+Open [localhost:8989/lab/](http://localhost:8989/lab/). The first comparison starts automatically. Both charts use the same time scale. Each purple tick marks a separate HTTP request that the same event loop answered while inventory calls were pending.
+
+Set **Concurrency** to **3**, turn on **Fail Busan**, and run again. Four calls fail in each chart. The other eight still finish. [Read the trace or run it with curl](docs/fanout.md#event-loop-lab).
+
+The HTTP traffic is real. Local timers simulate the provider delays, so the numbers describe this run on your machine. Press Ctrl+C to stop the server.
+
+## Verify the Whole Lab
+
+```bash
 ./scripts/quickstart.sh
 ```
 
-The script runs the tests, builds the executable JAR, starts it with H2, checks the healthy and failed scenarios, and shuts everything down. The Maven Wrapper downloads Maven 3.9.16 on first use. On macOS, the script selects an installed Java 17 runtime when the shell still defaults to an older JDK.
+Without `--lab`, the script runs the tests, builds the executable JAR, starts it with H2, checks the healthy and failed scenarios, and shuts everything down. The Maven Wrapper downloads Maven 3.10.0 on first use. On macOS, the script selects an installed JDK 17 when the shell still defaults to an older JDK.
 
 No `jq` installation is required. A successful run ends with these checkpoints:
 
 ```text
+[ok] Same 12 calls, peak in flight 1 then 12.
 [ok] Healthy fan-out returned 3 providers in <local elapsed> ms (740 ms sequential simulation).
 [ok] Partial failure kept 2 responses and marked 1 provider unavailable.
 job <id> -> COMPLETED
@@ -49,6 +60,7 @@ job <id> -> DISPATCH_FAILED
 
 The script checks that:
 
+- The event loop answers a separate HTTP request while the test server holds all 12 inventory responses.
 - All three provider requests arrive before the test server releases any response.
 - One failed provider does not discard the two successful responses.
 - The HTTP `202 Accepted` response is written before worker dispatch starts.
@@ -63,19 +75,7 @@ These checks do not measure production throughput, prove cross-process delivery,
 
 In Windows PowerShell, start the persistent application with `.\mvnw.cmd spring-boot:run -P h2local`, then run the documented `curl` calls directly. A native PowerShell smoke script is not included yet.
 
-To keep the application running for exploration, use two terminals instead:
-
-```bash
-# Terminal 1
-./mvnw spring-boot:run -P h2local
-```
-
-```bash
-# Terminal 2
-./scripts/demo.sh
-```
-
-The public API is available at [http://localhost:8989](http://localhost:8989). Its root response lists the main calls and the event-loop thread that served the request. To ensure that it tests the newly built JAR, `quickstart.sh` refuses to reuse a process already bound to that URL. Use `demo.sh` when you intend to exercise an existing process.
+If the server is already running, wait for the browser comparison to finish and run `./scripts/demo.sh` in a second terminal. The [API root](http://localhost:8989) lists the main calls and the event-loop thread that served the request.
 
 Set `DEMO_VERBOSE=1` to include the full JSON responses with the compact state and thread trace:
 
@@ -214,6 +214,8 @@ Vert.x serves the public API at `http://localhost:8989`.
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/` | Discover the sample flows and useful endpoints |
+| `GET` | `/lab/` | Watch a live comparison in the browser |
+| `POST` | `/demo/compare?concurrency=12` | Compare 12 sequential calls with up to 2, 3, 6, or 12 in flight |
 | `GET` | `/book/availability/{bookId}` | Query three inventory services concurrently |
 | `GET` | `/book/availability/{bookId}?fail=busan` | Simulate one failed downstream call |
 | `GET` | `/book/list` | List books through the worker service proxy |
@@ -295,12 +297,12 @@ blocking work    -> accept or proxy, then isolate it on workers
 ## Stack
 
 - Java 17
-- Vert.x 5.1.6
-- Spring Boot 4.1.0
+- Vert.x 5.2.2
+- Spring Boot 4.1.2
 - MyBatis Spring Boot Starter 4.1.0
 - Spring Data JPA and Liquibase
 - H2 and MariaDB-compatible JDBC
-- Maven Wrapper 3.9.16
+- Maven 3.10.0 via the Maven Wrapper
 
 ## Contributors
 

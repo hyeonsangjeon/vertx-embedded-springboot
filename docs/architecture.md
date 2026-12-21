@@ -20,6 +20,7 @@ Worker verticles are deployed before `VertxFacade`. If either worker consumer ca
 |---|---|
 | `Application` | Creates Vert.x and deploys workers before the HTTP facade |
 | `VertxFacade` | Owns the event-loop HTTP boundary and discovery response |
+| [`EventLoopLab`](fanout.md#event-loop-lab) | Compares sequential and bounded concurrent HTTP calls and streams same-loop probe replies to `/lab/` |
 | `BookAvailabilityAggregator` | Starts concurrent HTTP calls and preserves partial results |
 | `DemoInventoryProviderHandler` | Provides deterministic local downstream behavior |
 | `RouteHandler` / `RequestHandler` | Validates requests, composes futures, and dispatches accepted work |

@@ -2,6 +2,7 @@ package com.vertx.worker.vertx;
 
 import com.vertx.worker.availability.BookAvailabilityAggregator;
 import com.vertx.worker.availability.DemoInventoryProviderHandler;
+import com.vertx.worker.availability.EventLoopLab;
 import com.vertx.worker.job.BookJobRegistry;
 import com.vertx.worker.monitor.EventLoopMonitor;
 import com.vertx.worker.mvc.handler.RouteHandler;
@@ -14,6 +15,7 @@ import io.vertx.core.http.HttpServer;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.Router;
 import io.vertx.ext.web.RoutingContext;
+import io.vertx.ext.web.handler.StaticHandler;
 import io.vertx.serviceproxy.ServiceProxyBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +36,7 @@ public class VertxFacade extends AbstractVerticle {
 
     private BookAsyncService bookAsyncService;
     private BookAvailabilityAggregator availabilityAggregator;
+    private EventLoopLab lab;
 
     public VertxFacade(
             @Value("${vertx.port}") int vertxPort,
@@ -63,8 +66,12 @@ public class VertxFacade extends AbstractVerticle {
     private Future<HttpServer> startServer() {
         Router apiRouter = Router.router(vertx);
         DemoInventoryProviderHandler inventoryProvider = new DemoInventoryProviderHandler(vertx);
+        lab = new EventLoopLab(vertx, vertxPort);
 
         apiRouter.get("/").handler(this::describeApi);
+        apiRouter.getWithRegex("^/lab$").handler(context -> context.redirect("/lab/"));
+        apiRouter.get("/lab/*").handler(StaticHandler.create("lab"));
+        apiRouter.post("/demo/compare").handler(lab::compare);
         apiRouter.get("/demo/inventory/:provider/books/:bookId")
                 .handler(inventoryProvider::getAvailability);
         apiRouter.route("/book/*").subRouter(
@@ -85,6 +92,8 @@ public class VertxFacade extends AbstractVerticle {
                         .put("blockingWork", "202 Accepted -> event-bus acknowledgement -> worker thread -> observable result"))
                 .put("servedByThread", Thread.currentThread().getName())
                 .put("try", new JsonObject()
+                        .put("eventLoopLab", "GET /lab/")
+                        .put("compareRequests", "POST /demo/compare?concurrency=12")
                         .put("watchEvents", "GET /book/events")
                         .put("fanOutAvailability", "GET /book/availability/1")
                         .put("partialFailure", "GET /book/availability/1?fail=busan")
@@ -100,6 +109,9 @@ public class VertxFacade extends AbstractVerticle {
 
     @Override
     public void stop(Promise<Void> stopPromise) {
+        if (lab != null) {
+            lab.close();
+        }
         if (availabilityAggregator != null) {
             availabilityAggregator.close();
         }

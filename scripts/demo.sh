@@ -181,6 +181,32 @@ verify_replay() {
   printf '[ok] Repeated submission returned the same %s job with HTTP 200.\n' "${expected_status}"
 }
 
+printf '\nComparing two schedules for the same 12 inventory calls...\n'
+curl --fail --silent --show-error --location --max-redirs 2 --output "${tmp_dir}/lab.html" "${BASE_URL}/lab"
+for asset in lab.js lab.css; do
+  grep -Fq "$asset" "${tmp_dir}/lab.html"
+  curl --fail --silent --show-error --output "${tmp_dir}/$asset" "${BASE_URL}/lab/$asset"
+  test -s "${tmp_dir}/$asset"
+done
+trace="${tmp_dir}/comparison.ndjson"
+curl --fail --silent --show-error --max-time 30 --output "${trace}" \
+  --header 'Accept: application/x-ndjson' --request POST "${BASE_URL}/demo/compare?concurrency=12"
+if ! awk '
+  /"event":"finish"/ { finished++ }
+  /"event":"summary"/ && /"providerErrors":0[,}]/ {
+    if (/"phase":"sequential"/ && /"peakInFlight":1[,}]/) serial++
+    if (/"phase":"concurrent"/ && /"peakInFlight":12[,}]/) concurrent++
+  }
+  /"event":"result"/ { result++ }
+  END { exit !(finished == 24 && serial == 1 && concurrent == 1 && result == 1) }
+' "${trace}"; then
+  printf 'Incomplete or unexpected event loop comparison.\n' >&2
+  grep '"event":"summary"' "${trace}" >&2 || true
+  exit 1
+fi
+grep '"event":"summary"' "${trace}"
+printf '[ok] Same 12 calls, peak in flight 1 then 12.\n'
+
 printf '\nWatching event-loop I/O, dispatch, and worker lifecycle events...\n\n'
 curl --no-buffer --silent --show-error --max-time 30 \
   "${BASE_URL}/book/events" >"${tmp_dir}/events.txt" &

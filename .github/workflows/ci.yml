@@ -29,8 +29,11 @@ jobs:
           java-version: "17"
           cache: maven
 
-      - name: Validate demo script
-        run: bash -n scripts/demo.sh scripts/quickstart.sh scripts/packaged-jar-smoke.sh scripts/verify-release-version.sh
+      - name: Validate demo scripts
+        run: |
+          for script in scripts/*.sh; do
+            bash -n "$script"
+          done
 
       - name: Build and test
         run: ./mvnw -B -ntp verify -P h2local

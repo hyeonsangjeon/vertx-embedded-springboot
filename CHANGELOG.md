@@ -6,6 +6,8 @@ Notable changes are documented here. This project follows semantic versioning fo
 
 ### Added
 
+- A live event loop lab at `/lab/` with 12 inventory calls, adjustable concurrency, same-thread HTTP probes, and a partial-failure switch.
+- JSON and streaming traces at `POST /demo/compare`, a `quickstart.sh --lab` launch mode, and packaged-JAR checks for the comparison.
 - Process-local `Idempotency-Key` support with retained-job replay and conflicting-option rejection.
 - Configurable active-job and history limits, terminal-record expiry, and HTTP 503 capacity responses.
 - Concurrent admission, HTTP failure, and duplicate-delivery tests, plus replay checks in the packaged-JAR demo.

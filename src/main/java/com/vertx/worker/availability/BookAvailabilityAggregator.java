@@ -49,7 +49,7 @@ public class BookAvailabilityAggregator implements AutoCloseable {
         return new JsonArray(DemoInventoryProvider.slugs());
     }
 
-    private Future<JsonObject> fetch(DemoInventoryProvider provider, long bookId, boolean fail) {
+    Future<JsonObject> fetch(DemoInventoryProvider provider, long bookId, boolean fail) {
         long startedAt = System.nanoTime();
         String path = "/demo/inventory/" + provider.slug() + "/books/" + bookId;
 
