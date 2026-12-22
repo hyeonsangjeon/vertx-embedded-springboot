@@ -1,32 +1,16 @@
 version: 2
 
+# Keep security updates enabled. A zero limit pauses routine version PRs only.
+# Review non-security upgrades manually before each release.
 updates:
   - package-ecosystem: maven
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 3
-    groups:
-      vertx:
-        patterns:
-          - "io.vertx:*"
-        update-types:
-          - minor
-          - patch
-      spring-integrations:
-        patterns:
-          - "org.springframework.boot:*"
-          - "org.mybatis.spring.boot:*"
-        update-types:
-          - minor
-          - patch
+    open-pull-requests-limit: 0
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 2
-    groups:
-      actions:
-        patterns:
-          - "*"
+    open-pull-requests-limit: 0

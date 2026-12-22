@@ -36,4 +36,6 @@ From a fresh clone, `./scripts/quickstart.sh` runs the same build, tests, packag
 
 ## Release Process
 
+Dependabot opens PRs for security fixes only. Before tagging a release, review routine updates to the Maven dependencies, Maven Wrapper, and GitHub Actions. Run the [local checks](#local-verification) after upgrading and update any version numbers in the README.
+
 Maintainers prepare a final Maven version before creating a tag. `scripts/verify-release-version.sh` rejects snapshot versions and tags that do not match the POM. A valid `vX.Y.Z` tag runs the full test suite and packaged-JAR scenario before publishing the JAR, its SHA-256 checksum, and the smoke transcript.
