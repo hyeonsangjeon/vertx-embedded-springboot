@@ -16,8 +16,6 @@ Spring Boot starts the application. Embedded Vert.x handles HTTP and sends block
 | Several independent HTTP calls | Fan out on the event loop with `WebClient`, then combine the futures |
 | JDBC or another blocking SDK | Return `202 Accepted`, confirm dispatch over the event bus, and run on a worker thread |
 
-![Animated Vert.x event loop and worker flow](docs/event-loop-hero.gif)
-
 ## Watch 12 Requests on One Event Loop
 
 You'll need JDK 17 or newer, `curl`, and Bash (macOS, Linux, WSL, or Git Bash).
@@ -30,9 +28,20 @@ cd vertx-embedded-springboot
 
 Open [localhost:8989/lab/](http://localhost:8989/lab/). The first comparison starts automatically. Both charts use the same time scale. Each purple tick marks a separate HTTP request that the same event loop answered while inventory calls were pending.
 
+![The same 12 inventory checks run one at a time on the left and overlap on the right. Three purple ticks show the event loop answering other requests during the concurrent run.](docs/event-loop-lab.png)
+
+In this local run, the 12 calls took **3,156 ms** in sequence and **350 ms** with all 12 in flight. The HTTP requests are real. Local timers simulate the provider delays, so your timings will vary.
+
 Set **Concurrency** to **3**, turn on **Fail Busan**, and run again. Four calls fail in each chart. The other eight still finish. [Read the trace or run it with curl](docs/fanout.md#event-loop-lab).
 
-The HTTP traffic is real. Local timers simulate the provider delays, so the numbers describe this run on your machine. Press Ctrl+C to stop the server.
+<details>
+<summary><strong>View the mobile trace with Busan offline</strong></summary>
+
+![With three requests in flight, four striped bars in each chart mark the failed Busan calls. The other eight calls succeed.](docs/event-loop-lab-mobile.png)
+
+</details>
+
+Press Ctrl+C to stop the server.
 
 ## Verify the Whole Lab
 
@@ -167,6 +176,8 @@ The first request returns `202 Accepted`. The second returns `200 OK`, `Idempote
 By default, one reindex job can be active at a time. A new request while it is active receives `503 Service Unavailable` with `Retry-After: 1`; replay and polling still work. The registry retains at most 256 jobs and keeps terminal jobs and their keys for 15 minutes. These limits are local to one process. See [Retries and Capacity](docs/job-admission.md) for an overload walkthrough, settings, and expiry behavior.
 
 ## Watch the Handoffs
+
+![Animated Vert.x event loop and worker flow](docs/event-loop-hero.gif)
 
 Open the Server-Sent Events stream before making either request:
 
